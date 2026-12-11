@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insertion Sort Visualizer</title>
+<style>
+  :root {
+    --paper: #f3efe6;
+    --ink: #1f2a30;
+    --muted: #6b7479;
+    --sorted: #2f7d6b;
+    --key: #d9a21b;
+    --compare: #c4452f;
+    --idle: #9fb1b8;
+    --panel: #e8e2d4;
+    --line: #cfc8b6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #182126;
+      --ink: #e9e6dc;
+      --muted: #96a2a7;
+      --sorted: #4fb89e;
+      --key: #f0b93a;
+      --compare: #ef6d55;
+      --idle: #556a73;
+      --panel: #202c32;
+      --line: #34444c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    line-height: 1.55;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 28px 18px 48px; }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); max-width: 62ch; margin: 0 0 22px; }
+  .stage {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 14px 12px;
+  }
+  #bars {
+    height: 300px; display: flex; align-items: flex-end; gap: 6px;
+    border-bottom: 2px solid var(--ink); padding-bottom: 0;
+  }
+  .bar {
+    flex: 1 1 0; min-width: 0; background: var(--idle); border-radius: 3px 3px 0 0;
+    position: relative; transition: height .2s, background-color .15s;
+  }
+  .bar span {
+    position: absolute; top: -22px; left: 0; right: 0; text-align: center;
+    font: 600 .85rem system-ui, sans-serif; color: var(--ink);
+  }
+  .bar.sorted { background: var(--sorted); }
+  .bar.key { background: var(--key); }
+  .bar.compare { background: var(--compare); }
+  #status {
+    min-height: 3.2em; margin: 14px 2px 4px; font-size: 1.05rem;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: .85rem system-ui, sans-serif; color: var(--muted); }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 18px 0;
+    font-family: system-ui, sans-serif;
+  }
+  button {
+    font: 600 .95rem system-ui, sans-serif; padding: 9px 16px; border-radius: 6px; cursor: pointer;
+    border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+  }
+  button.primary { background: var(--ink); color: var(--paper); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--key); outline-offset: 2px; }
+  label { font-size: .9rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  input[type=text] {
+    font: 1rem system-ui, sans-serif; padding: 8px 10px; width: 230px; max-width: 100%;
+    border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink);
+  }
+  .stats { display: flex; gap: 22px; font: .95rem system-ui, sans-serif; margin-left: auto; }
+  .stats b { font-size: 1.15rem; }
+  h2 { font-size: 1.35rem; margin: 34px 0 8px; }
+  pre {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px; overflow-x: auto; font: .9rem/1.6 ui-monospace, Menlo, Consolas, monospace; margin: 0;
+  }
+  pre .ln { display: block; padding: 0 6px; border-radius: 3px; }
+  pre .ln.on { background: var(--key); color: #1f2a30; }
+  table { border-collapse: collapse; font: .92rem system-ui, sans-serif; }
+  td, th { border: 1px solid var(--line); padding: 6px 14px; text-align: left; }
+  @media (max-width: 560px) {
+    #bars { height: 220px; gap: 3px; }
+    .stats { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Insertion sort, one card at a time</h1>
+  <p class="lede">Insertion sort works like sorting a hand of playing cards. Pick up the next card (the <strong>key</strong>), then slide it left past every larger card until it fits. Press Play or step through it yourself.</p>
+
+  <section class="stage" aria-label="Sorting visualization">
+    <div id="bars" role="img" aria-label="Bar chart of the array being sorted"></div>
+    <p id="status" aria-live="polite">Press Play or Step to begin.</p>
+    <div class="legend">
+      <span><i style="background:var(--sorted)"></i>Sorted part</span>
+      <span><i style="background:var(--key)"></i>Key being inserted</span>
+      <span><i style="background:var(--compare)"></i>Compared with key</span>
+      <span><i style="background:var(--idle)"></i>Not yet visited</span>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button id="play" class="primary">Play</button>
+    <button id="step">Step</button>
+    <button id="reset">Reset</button>
+    <button id="shuffle">New random array</button>
+    <label>Speed <input id="speed" type="range" min="1" max="10" value="5" aria-label="Speed"></label>
+    <div class="stats">
+      <span>Comparisons <b id="cmp">0</b></span>
+      <span>Shifts <b id="shf">0</b></span>
+    </div>
+  </div>
+  <div class="controls">
+    <label>Your numbers
+      <input id="custom" type="text" placeholder="e.g. 8, 3, 5, 1, 9" aria-label="Custom numbers separated by commas">
+    </label>
+    <button id="useCustom">Use these</button>
+    <label>Size <input id="size" type="range" min="5" max="25" value="12" aria-label="Array size"></label>
+  </div>
+
+  <h2>The algorithm</h2>
+  <pre id="code"><span class="ln" data-l="0">for i = 1 to n - 1:</span><span class="ln" data-l="1">    key = a[i]</span><span class="ln" data-l="2">    j = i - 1</span><span class="ln" data-l="3">    while j >= 0 and a[j] > key:</span><span class="ln" data-l="4">        a[j + 1] = a[j]      // shift right</span><span class="ln" data-l="5">        j = j - 1</span><span class="ln" data-l="6">    a[j + 1] = key           // insert</span></pre>
+
+  <h2>Complexity</h2>
+  <table>
+    <tr><th>Best case</th><td>O(n), already sorted</td></tr>
+    <tr><th>Average case</th><td>O(n²)</td></tr>
+    <tr><th>Worst case</th><td>O(n²), reverse sorted</td></tr>
+    <tr><th>Extra space</th><td>O(1), sorts in place</td></tr>
+    <tr><th>Stable</th><td>Yes, equal values keep their order</td></tr>
+  </table>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const barsEl = $('bars'), statusEl = $('status');
+  let original = [], arr = [], steps = [], pos = 0, timer = null;
+
+  // Precompute every step of insertion sort as a snapshot so we can play/step/reset easily.
+  function buildSteps(src) {
+    const a = src.slice(), out = [];
+    let cmp = 0, shf = 0;
+    const snap = (o) => out.push(Object.assign({ a: a.slice(), cmp, shf, sorted: 0, key: -1, cmpIdx: -1, line: 0, msg: '' }, o));
+    snap({ sorted: 1, msg: `Start: treat the first value (${a[0]}) as a sorted list of one.`, line: 0 });
+    for (let i = 1; i < a.length; i++) {
+      const key = a[i];
+      snap({ sorted: i, key: i, line: 1, msg: `Pick up ${key} as the key. Everything left of it is sorted.` });
+      let j = i - 1, hole = i;
+      while (j >= 0) {
+        cmp++;
+        if (a[j] > key) {
+          snap({ sorted: i, key: hole, cmpIdx: j, line: 3, msg: `${a[j]} > ${key}, so ${a[j]} must move one place right.` });
+          a[j + 1] = a[j]; a[j] = key; shf++; hole = j;
+          snap({ sorted: i, key: hole, line: 4, msg: `Shifted ${a[j + 1]} right. The key is now at position ${hole}.` });
+          j--;
+        } else {
+          snap({ sorted: i, key: hole, cmpIdx: j, line: 3, msg: `${a[j]} ≤ ${key}, so the key stops here.` });
+          break;
+        }
+      }
+      snap({ sorted: i + 1, line: 6, msg: `Inserted ${key} at position ${hole}. The first ${i + 1} values are sorted.` });
+    }
+    snap({ sorted: a.length, line: 0, msg: 'Done. The whole array is sorted.' });
+    return out;
+  }
+
+  function render() {
+    const s = steps[pos], max = Math.max(...s.a, 1);
+    barsEl.innerHTML = '';
+    s.a.forEach((v, i) => {
+      const b = document.createElement('div');
+      b.className = 'bar';
+      if (i < s.sorted) b.classList.add('sorted');
+      if (i === s.cmpIdx) b.classList.add('compare');
+      if (i === s.key) { b.classList.remove('sorted'); b.classList.add('key'); }
+      b.style.height = (v / max * 92 + 4) + '%';
+      b.innerHTML = s.a.length <= 16 ? `<span>${v}</span>` : '';
+      barsEl.appendChild(b);
+    });
+    statusEl.textContent = s.msg;
+    $('cmp').textContent = s.cmp; $('shf').textContent = s.shf;
+    document.querySelectorAll('#code .ln').forEach(l => l.classList.toggle('on', +l.dataset.l === s.line && pos < steps.length - 1 && pos > 0));
+    const done = pos >= steps.length - 1;
+    $('step').disabled = done;
+    if (done) { stop(); $('play').disabled = true; } else { $('play').disabled = false; }
+  }
+
+  function load(list) {
+    stop();
+    original = list.slice(); arr = list.slice();
+    steps = buildSteps(arr); pos = 0; render();
+  }
+  function randomArray() {
+    const n = +$('size').value;
+    return Array.from({ length: n }, () => Math.floor(Math.random() * 90) + 5);
+  }
+  function delay() { return 1100 - $('speed').value * 100; }
+  function tick() {
+    if (pos < steps.length - 1) { pos++; render(); }
+    if (timer && pos < steps.length - 1) timer = setTimeout(tick, delay());
+  }
+  function start() { $('play').textContent = 'Pause'; timer = setTimeout(tick, delay()); }
+  function stop() { clearTimeout(timer); timer = null; $('play').textContent = 'Play'; }
+
+  $('play').onclick = () => timer ? stop() : start();
+  $('step').onclick = () => { stop(); if (pos < steps.length - 1) { pos++; render(); } };
+  $('reset').onclick = () => load(original);
+  $('shuffle').onclick = () => load(randomArray());
+  $('size').oninput = () => load(randomArray());
+  $('useCustom').onclick = () => {
+    const nums = $('custom').value.split(/[\s,]+/).filter(Boolean).map(Number);
+    if (nums.length < 2 || nums.length > 30 || nums.some(n => !isFinite(n) || n < 0)) {
+      statusEl.textContent = 'Enter between 2 and 30 non-negative numbers, separated by commas.';
+      return;
+    }
+    load(nums);
+  };
+  $('custom').addEventListener('keydown', e => { if (e.key === 'Enter') $('useCustom').click(); });
+
+  load(randomArray());
+})();
+</script>
+</body>
+</html>
